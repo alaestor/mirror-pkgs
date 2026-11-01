@@ -1,6 +1,5 @@
 {
   nucleus = {
-    enable = true;
     description = "alpkgs";
 
     inputs = {

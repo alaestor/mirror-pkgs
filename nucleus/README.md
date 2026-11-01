@@ -34,7 +34,7 @@ flowchart LR
 
 `nucleus/list-modules.nix` discovers Nix files below `modules/` in deterministic lexical order. It preserves import-tree's default exclusion of underscore-prefixed files and directories. Since the generated flake supplies these paths to flake-parts, every discovered file must remain a flake-parts module.
 
-The local flake-parts module declares `flake.modules` as two lazy attribute layers whose leaves are deferred modules. The outer key identifies the module class, such as `nixos` or `homeManager`, and the inner key is its exported name. This schema lets separate discovered files contribute independent exports while allowing definitions of the same class/name pair to compose through the deferred module type. This is part of the repository architecture, not a general nucleus API.
+The `flake.modules` registry is provided by `inputs.flake-parts.flakeModules.modules`, imported by `modules/lib/fetchers/codeberg.nix`. Nucleus does not declare this option.
 
 ## Declaring inputs
 
@@ -58,7 +58,7 @@ Input ownership follows this repo's ownership convention:
 
 ## Generation, validation, and recovery
 
-With `nucleus.enable = true`, the nucleus module provides a generated source package, a `write-flake` app, and a consistency check. The check reports when committed `flake.nix` differs from the canonical rendering.
+Importing the nucleus module provides a generated source package, a `write-flake` app, and a consistency check. The check reports when committed `flake.nix` differs from the canonical rendering and runs the bootstrap and writer tests.
 
 Normal writing is transactional:
 

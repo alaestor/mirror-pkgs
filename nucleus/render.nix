@@ -10,13 +10,8 @@ in
 {
   description,
   inputs,
-  outputsExpression ? ''
-    inputs:
-      inputs.flake-parts.lib.mkFlake { inherit inputs; } {
-        imports = [ ./nucleus/flake-module.nix ]
-          ++ import ./nucleus/list-modules.nix ./modules;
-      }
-  '',
+  # The module option owns the default outputs expression.
+  outputsExpression,
 }:
 ''
   # DO-NOT-EDIT. Generated from nucleus declarations.

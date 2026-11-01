@@ -55,17 +55,10 @@ let
   };
 
   tests = import ./tests.nix { inherit lib; };
+
 in
 {
-  options.flake.modules = lib.mkOption {
-    type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf lib.types.deferredModule);
-    default = { };
-    description = "Named modules exported by module class.";
-  };
-
   options.nucleus = {
-    enable = lib.mkEnableOption "the local flake source generator";
-
     description = lib.mkOption {
       type = lib.types.str;
       default = "";
@@ -91,7 +84,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = {
     perSystem =
       { pkgs, ... }:
       let
@@ -106,9 +99,7 @@ in
           text = ''
             export NUCLEUS_GENERATED=${lib.escapeShellArg (toString generated)}
             export NUCLEUS_NIX=${lib.escapeShellArg (lib.getExe pkgs.nix)}
-            export NUCLEUS_NIX_INSTANTIATE=${
-              lib.escapeShellArg (lib.getExe' pkgs.nix "nix-instantiate")
-            }
+            export NUCLEUS_NIX_INSTANTIATE=${lib.escapeShellArg (lib.getExe' pkgs.nix "nix-instantiate")}
             exec ${lib.getExe pkgs.bash} ${./write-flake.sh} "$@"
           '';
         };
@@ -121,8 +112,10 @@ in
         };
 
         checks.nucleus = builtins.deepSeq tests (
-          pkgs.runCommandLocal "check-nucleus" { } ''
+          pkgs.runCommandLocal "check-nucleus" { nativeBuildInputs = [ pkgs.git ]; } ''
             diff -u ${inputs.self}/flake.nix ${generated}
+            ${lib.getExe pkgs.bash} ${./.}/tests/bootstrap.sh
+            ${lib.getExe pkgs.bash} ${./.}/tests/writer.sh
             touch $out
           ''
         );

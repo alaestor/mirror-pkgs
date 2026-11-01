@@ -9,8 +9,8 @@
       src = pkgs.fetchFromGitHub {
         owner = "headroomlabs-ai";
         repo = "headroom";
-        rev = "1fe8549f9ca77a2bc1280e4319980e0b9b31f5b9";
-        hash = "sha256-yQ5oQaNbD4hadl06FKryBpLVyzSTU/zunVTKMFfl1pk=";
+        rev = "fc1ba891bff2d1e0cb53c4ffd4037f5066988c8e";
+        hash = "sha256-j8EC9TBaLS/dV3mIkR5isx0uiihn7e3f1zpYoagwOLI=";
       };
 
       python = pkgs.python313;

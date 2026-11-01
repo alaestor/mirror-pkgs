@@ -5,13 +5,13 @@
     {
       packages.mousetiler = pkgs.stdenvNoCC.mkDerivation rec {
         pname = "mousetiler";
-        version = "6.5.0";
+        version = "7.0.0";
 
         src = pkgs.fetchFromGitHub {
           owner = "rxappdev";
           repo = "MouseTiler";
           rev = "v${version}";
-          hash = "sha256-jgtNOu98Z8iDTo5zNvPmGkgP1eGLkKL510DpZZ9xyvA=";
+          hash = "sha256-t+iLkpvrjz+Smli3MF+aVpd+AzyykPxTPm0vAUQfGh0=";
         };
 
         dontBuild = true;

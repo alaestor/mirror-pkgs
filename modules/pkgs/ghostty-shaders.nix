@@ -5,13 +5,13 @@
     {
       packages.ghostty-shaders = pkgs.stdenvNoCC.mkDerivation rec {
         pname = "ghostty-shaders";
-        version = "0-unstable-2026-07-13";
+        version = "0-unstable-2026-11-03";
 
         src = pkgs.fetchFromGitHub {
           owner = "0xhckr";
           repo = "ghostty-shaders";
-          rev = "85898f08fcf4a9274e418912098e99e00a5f8350";
-          hash = "sha256-EEWa5RaXhjsQT6eZhA+12ohnpyd8nCJnVUUdHlGU97U=";
+          rev = "6b3e4d1c88e62989e5fa626a9fa59b4a8664ce6f";
+          hash = "sha256-mvx3TYvXNbJZm55GetyQL7f3497UuPx4PAAO1oaXR70=";
           sparseCheckout = [ "*.glsl" ];
         };
 

@@ -9,13 +9,13 @@
   perSystem =
     { pkgs, lib, ... }:
     let
-      version = "0-unstable-2026-10-19";
+      version = "0-unstable-2026-11-09";
       src = pkgs.fetchFromGitHub {
         owner = "andrewrabert";
         repo = "jellium-desktop";
-        rev = "1b73a13b32e427c27815dac48b0bd82de771f454";
+        rev = "ec4cba2004989cd9e06a96dc6c21ba121bf396f6";
         fetchSubmodules = true;
-        hash = "sha256-qawW4q4wztT294+gEWXuaVes4UM7yC0DFi+o3vKqPiw=";
+        hash = "sha256-RKGUafY6wCr2pbwMzi0mnaznCrzmrrAKvob3qOnbwPs=";
       };
 
       cefArchive = pkgs.fetchzip {
@@ -80,7 +80,7 @@
 
         cargoRoot = "src";
         buildAndTestSubdir = "src";
-        cargoHash = "sha256-RuF7Jb/7Xy/iaHdzaaNUksvdZutE6E89Gb2Mn1Af+6k=";
+        cargoHash = "sha256-G24dDk0gLfF7aTXD7Z8rooGaED1F0ya2HQyf59Kk6mc=";
         cargoBuildFlags = [ "--bin" "jellium-desktop" ];
         # Workspace tests try to execute CEF-linked binaries before CEF's
         # runtime library closure is wrapped; the upstream Nix flakes skip them too.

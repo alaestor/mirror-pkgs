@@ -4,13 +4,13 @@
     { pkgs, lib, ... }:
     let
       pname = "bokuchi";
-      version = "1.2.0";
+      version = "1.2.1";
 
       src = pkgs.fetchFromGitHub {
         owner = "Bokuchi-Editor";
         repo = "bokuchi";
         tag = "v${version}";
-        hash = "sha256-lKO9I+Voyuif+M7bp17xA94x97WrxX+7Q7wSGefmC4U=";
+        hash = "sha256-OJgBrd5Irul41q8/CV7tD2sG0v0G+5xnlzy7X1EHYxg=";
       };
     in
     {
@@ -22,13 +22,13 @@
         # runs from the root and the tauri hook is pointed at src-tauri/.
         cargoRoot = "src-tauri";
         buildAndTestSubdir = "src-tauri";
-        cargoHash = "sha256-6BimgDg+6pLWLCxkWuux/9cwbmNBdtST4ktwWumtqr4=";
+        cargoHash = "sha256-DjzTLmeJ03vWlGZGBgSaRE+rpuzaQwi3nYNZqy20Hto=";
 
         npmDeps = pkgs.fetchNpmDeps {
           inherit src;
           name = "${pname}-${version}-npm-deps";
           fetcherVersion = 2;
-          hash = "sha256-dZ6SpapQKinajDnQbltM8Qc9YYzQjMZnnChUYTy+w8Y=";
+          hash = "sha256-E5D/IO6Re5U9cOlchBQvhWxweNXH79lpSUme3oEZMtE=";
         };
 
         # The upstream config emits Tauri updater artifacts, which abort the

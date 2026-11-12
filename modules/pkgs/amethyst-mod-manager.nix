@@ -3,12 +3,12 @@
   perSystem =
     { pkgs, ... }:
     let
-      version = "2.6.2";
+      version = "2.6.3";
       src = pkgs.fetchFromGitHub {
         owner = "ChrisDKN";
         repo = "Amethyst-Mod-Manager";
         tag = "v${version}";
-        hash = "sha256-uF7B/lJIy96d9yKMLP/80FR5LgyX34MnxarMlSvx2Y0=";
+        hash = "sha256-jd99jkUj4aAxsqw9aAnEt1v3h4XKsL8QtmLDeF6bGpg=";
       };
     in
     {

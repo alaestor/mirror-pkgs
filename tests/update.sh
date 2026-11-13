@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+updater=$1
+test_root=$(mktemp -d)
+trap 'rm -rf -- "$test_root"' EXIT
+trap 'echo "updater test failed at line $LINENO: ${TEST_SCENARIO:-setup}" >&2; cat "$test_root/output" >&2' ERR
+export TEST_REPO="$test_root/repo"
+mkdir -p "$TEST_REPO"
+touch "$TEST_REPO/flake.nix"
+
+# Exercise the generated application without network access or real builds.
+# Exported functions take precedence over its packaged runtime executables.
+git() {
+  case "$1" in
+    rev-parse) echo "$TEST_REPO" ;;
+    diff) cat "$TEST_REPO/diff" ;;
+    *) return 99 ;;
+  esac
+}
+nix-update() {
+  [[ "$1" == --flake ]] || return 99
+  echo "$2" >> "$TEST_REPO/updates"
+  if [[ "$TEST_SCENARIO" != unchanged ]]; then
+    echo "$2" >> "$TEST_REPO/diff"
+  fi
+  if [[ "$TEST_SCENARIO" == update-failure && ! -e "$TEST_REPO/failed" ]]; then
+    touch "$TEST_REPO/failed"
+    echo 'simulated update failure' >&2
+    return 1
+  fi
+}
+nix() {
+  [[ "$#" == 3 && "$1" == build && "$2" == --no-link && "$3" == .#* ]] || return 99
+  echo "${3#.\#}" >> "$TEST_REPO/builds"
+  if [[ "$TEST_SCENARIO" == build-failure && ! -e "$TEST_REPO/failed" ]]; then
+    touch "$TEST_REPO/failed"
+    echo 'simulated CEF mismatch' >&2
+    return 1
+  fi
+}
+export -f git nix-update nix
+
+for verbosity in quiet verbose; do
+  args=()
+  [[ "$verbosity" != verbose ]] || args+=(--verbose)
+  for TEST_SCENARIO in unchanged updated update-failure build-failure; do
+    export TEST_SCENARIO
+    : > "$TEST_REPO/diff"
+    : > "$TEST_REPO/updates"
+    : > "$TEST_REPO/builds"
+    rm -f -- "$TEST_REPO/failed"
+    status=0
+    "$updater" "${args[@]}" > "$test_root/output" 2>&1 || status=$?
+    updates=$(wc -l < "$TEST_REPO/updates")
+    builds=$(wc -l < "$TEST_REPO/builds")
+    [[ "$updates" -gt 1 ]]
+    case "$TEST_SCENARIO" in
+      unchanged|updated)
+        [[ "$status" == 0 && "$builds" == "$updates" ]]
+        cmp "$TEST_REPO/updates" "$TEST_REPO/builds"
+        ;;
+      update-failure)
+        [[ "$status" == 1 && "$builds" == "$((updates - 1))" ]]
+        grep -q 'failed to update' "$test_root/output"
+        grep -q 'simulated update failure' "$test_root/output"
+        ;;
+      build-failure)
+        [[ "$status" == 1 && "$builds" == "$updates" ]]
+        grep -q 'failed to build' "$test_root/output"
+        grep -q 'simulated CEF mismatch' "$test_root/output"
+        test -s "$TEST_REPO/diff"
+        ;;
+    esac
+    if [[ "$verbosity" == quiet ]]; then
+      case "$TEST_SCENARIO" in
+        unchanged) grep -qx "unchanged: $updates" "$test_root/output" ;;
+        updated) grep -qx "updated: $updates" "$test_root/output" ;;
+        *)
+          grep -qx 'failed: 1' "$test_root/output"
+          grep -qx "updated: $((updates - 1))" "$test_root/output"
+          ;;
+      esac
+    else
+      case "$TEST_SCENARIO" in
+        unchanged) grep -qx "Unchanged: $updates" "$test_root/output" ;;
+        updated) grep -qx "Updated: $updates" "$test_root/output" ;;
+        *)
+          grep -qx 'Failed: 1' "$test_root/output"
+          grep -qx "Updated: $((updates - 1))" "$test_root/output"
+          ;;
+      esac
+    fi
+  done
+done
+
+"$updater" --help > "$test_root/help"
+grep -q 'Update and build' "$test_root/help"
+if "$updater" --unknown > "$test_root/invalid" 2>&1; then
+  echo 'unknown option unexpectedly accepted' >&2
+  exit 1
+fi

@@ -1,4 +1,4 @@
-{ ... }:
+{ self, ... }:
 {
   /**
     Bulk-update flake packages via nix-update.
@@ -30,6 +30,9 @@
     >   strip on its own.
     > - Passes `--custom-dep` for each `passthru.updateCustomDeps` entry so
     >   packages with additional source archives update their hashes too.
+    > - Builds every candidate with `nix build --no-link`, including unchanged
+    >   candidates, before reporting success. Failed builds make the command
+    >   fail; candidate edits remain in the working tree for repair.
   */
   perSystem =
     {
@@ -128,7 +131,7 @@
                 printf '%s\n' \
                   "Usage: update [options]" \
                   "" \
-                  "Update all flake packages using nix-update --flake" \
+                  "Update and build all flake packages using nix-update --flake" \
                   "" \
                   "Options:" \
                   "  -v, --verbose   Show nix-update output and detailed summary" \
@@ -156,7 +159,7 @@
 
           update_package() {
             local name="$2"
-            local before after logfile status
+            local before after logfile status phase
             local -a args=("$@")
 
             if [[ "$verbose" -ne 1 ]]; then
@@ -168,11 +171,22 @@
             before="$(git diff)"
             logfile="$(mktemp)"
             status=0
+            phase=update
 
             if [[ "$verbose" -eq 1 ]]; then
               nix-update "''${args[@]}" || status=$?
             else
               nix-update "''${args[@]}" >"$logfile" 2>&1 || status=$?
+            fi
+
+            if [[ "$status" -eq 0 ]]; then
+              phase=build
+              if [[ "$verbose" -eq 1 ]]; then
+                echo "    validating build"
+                nix build --no-link ".#$name" || status=$?
+              else
+                nix build --no-link ".#$name" >>"$logfile" 2>&1 || status=$?
+              fi
             fi
 
             if [[ "$status" -eq 0 ]]; then
@@ -186,7 +200,7 @@
               fi
             else
               failed+=("$name")
-              echo "error: failed to update $name" >&2
+              echo "error: failed to $phase $name; candidate edits retained" >&2
               [[ "$verbose" -ne 1 && -s "$logfile" ]] && cat "$logfile" >&2
             fi
 
@@ -225,5 +239,13 @@
         program = "${updateApp}/bin/${scriptName}";
         meta.description = "Intelligently try to run `nix-update` for every package in outputs.";
       };
+      checks.update = pkgs.runCommand "update-test"
+        {
+          nativeBuildInputs = [ pkgs.bash ];
+        }
+        ''
+          bash ${self}/tests/update.sh ${updateApp}/bin/${scriptName}
+          touch "$out"
+        '';
     };
 }

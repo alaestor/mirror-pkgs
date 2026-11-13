@@ -19,12 +19,12 @@
       };
 
       cefArchive = pkgs.fetchzip {
-        url = "https://cef-builds.spotifycdn.com/cef_binary_152.0.8+g1ce985c+chromium-152.0.7977.134_linux64_minimal.tar.bz2";
-        hash = "sha256-djoHb9jRWG+RPNkW/0oaYPf+4ReaI7kXzPL1HKfJNh0=";
+        url = "https://cef-builds.spotifycdn.com/cef_binary_154.0.34+g14c5a08+chromium-154.0.8037.98_linux64_minimal.tar.bz2";
+        hash = "sha256-lczfZhDAbBy2b5wzXoM2VqLl5R51VexjYlLHILPcKFA=";
         stripRoot = true;
       };
 
-      cef = pkgs.runCommand "jellium-cef-152.0.8" { } ''
+      cef = pkgs.runCommand "jellium-cef-154.0.34" { } ''
         sdk=${cefArchive}
         mkdir $out
         ln -s $sdk/Release/* $out
@@ -33,7 +33,7 @@
         ln -s $sdk/cmake $out/cmake
         ln -s $sdk/libcef_dll $out/libcef_dll
         cat >$out/archive.json <<'EOF'
-        {"type":"minimal","name":"cef_binary_152.0.8+g1ce985c+chromium-152.0.7977.134_linux64_minimal","sha1":"25798f5f87b9cc699311c9abae73f4ef0f56ea76"}
+        {"type":"minimal","name":"cef_binary_154.0.34+g14c5a08+chromium-154.0.8037.98_linux64_minimal","sha1":"15c91ad767097217b2e82ba8b933fe30b134be69"}
         EOF
       '';
 

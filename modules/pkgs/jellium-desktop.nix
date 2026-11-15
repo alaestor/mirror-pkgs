@@ -9,22 +9,24 @@
   perSystem =
     { pkgs, lib, ... }:
     let
-      version = "0-unstable-2026-11-09";
+      version = "0-unstable-2026-11-14";
       src = pkgs.fetchFromGitHub {
         owner = "andrewrabert";
         repo = "jellium-desktop";
-        rev = "ec4cba2004989cd9e06a96dc6c21ba121bf396f6";
+        rev = "04ca54122784f5a79378f06f754507dac70df5c5";
         fetchSubmodules = true;
-        hash = "sha256-RKGUafY6wCr2pbwMzi0mnaznCrzmrrAKvob3qOnbwPs=";
+        hash = "sha256-Impj7vqiPwWtofs575QtRu9emAt0eTYQ7eq63LMlQqc=";
       };
 
+      cefVersion = "156.0.26+g8ea0c73+chromium-156.0.8078.88";
+      cefName = "cef_binary_${cefVersion}_linux64_minimal";
       cefArchive = pkgs.fetchzip {
-        url = "https://cef-builds.spotifycdn.com/cef_binary_154.0.34+g14c5a08+chromium-154.0.8037.98_linux64_minimal.tar.bz2";
-        hash = "sha256-lczfZhDAbBy2b5wzXoM2VqLl5R51VexjYlLHILPcKFA=";
+        url = "https://cef-builds.spotifycdn.com/${cefName}.tar.bz2";
+        hash = "sha256-0AYNsYH+YSLreAc3UxWPO4v6koF0tkzp4suZObxvuic=";
         stripRoot = true;
       };
 
-      cef = pkgs.runCommand "jellium-cef-154.0.34" { } ''
+      cef = pkgs.runCommand "jellium-cef-${cefVersion}" { } ''
         sdk=${cefArchive}
         mkdir $out
         ln -s $sdk/Release/* $out
@@ -33,7 +35,7 @@
         ln -s $sdk/cmake $out/cmake
         ln -s $sdk/libcef_dll $out/libcef_dll
         cat >$out/archive.json <<'EOF'
-        {"type":"minimal","name":"cef_binary_154.0.34+g14c5a08+chromium-154.0.8037.98_linux64_minimal","sha1":"15c91ad767097217b2e82ba8b933fe30b134be69"}
+        {"type":"minimal","name":"${cefName}","sha1":"cacfbb7d7261fea682fb67c108de7e4347519ff7"}
         EOF
       '';
 
@@ -80,7 +82,7 @@
 
         cargoRoot = "src";
         buildAndTestSubdir = "src";
-        cargoHash = "sha256-G24dDk0gLfF7aTXD7Z8rooGaED1F0ya2HQyf59Kk6mc=";
+        cargoHash = "sha256-RMpYi6tCm2X5MuhXhU91kJomDwKoNwz/+9KscrUP8U0=";
         cargoBuildFlags = [ "--bin" "jellium-desktop" ];
         # Workspace tests try to execute CEF-linked binaries before CEF's
         # runtime library closure is wrapped; the upstream Nix flakes skip them too.
@@ -103,7 +105,7 @@
         CEF_RESOURCES_DIR = "${cef}";
         JFN_MPV_INCLUDE_DIR = "${src}/third_party/mpv/include";
         JFN_MPV_LIB_DIR = "${jelliumMpv}/lib";
-        JFN_GIT_HASH = "28f2cf1";
+        JFN_GIT_HASH = "04ca541";
         JFN_GIT_DIRTY = "0";
         NIX_LDFLAGS = "--allow-shlib-undefined";
 

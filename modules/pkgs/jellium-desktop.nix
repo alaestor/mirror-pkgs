@@ -9,13 +9,13 @@
   perSystem =
     { pkgs, lib, ... }:
     let
-      version = "0-unstable-2026-11-14";
+      version = "0-unstable-2026-11-19";
       src = pkgs.fetchFromGitHub {
         owner = "andrewrabert";
         repo = "jellium-desktop";
-        rev = "04ca54122784f5a79378f06f754507dac70df5c5";
+        rev = "bd8d3efefec5655ff550a5eea33fa64897465714";
         fetchSubmodules = true;
-        hash = "sha256-Impj7vqiPwWtofs575QtRu9emAt0eTYQ7eq63LMlQqc=";
+        hash = "sha256-Cg3QgA7tkwLxpaSlm2oEY7u78jd5ohTimTqF5PR3QVk=";
       };
 
       cefVersion = "156.0.26+g8ea0c73+chromium-156.0.8078.88";
@@ -82,7 +82,7 @@
 
         cargoRoot = "src";
         buildAndTestSubdir = "src";
-        cargoHash = "sha256-RMpYi6tCm2X5MuhXhU91kJomDwKoNwz/+9KscrUP8U0=";
+        cargoHash = "sha256-6ZOvt8YriQJJ4HyXL+nT2mTxl70pnYSZ8TLsw5so6Z4=";
         cargoBuildFlags = [ "--bin" "jellium-desktop" ];
         # Workspace tests try to execute CEF-linked binaries before CEF's
         # runtime library closure is wrapped; the upstream Nix flakes skip them too.
@@ -105,7 +105,7 @@
         CEF_RESOURCES_DIR = "${cef}";
         JFN_MPV_INCLUDE_DIR = "${src}/third_party/mpv/include";
         JFN_MPV_LIB_DIR = "${jelliumMpv}/lib";
-        JFN_GIT_HASH = "04ca541";
+        JFN_GIT_HASH = builtins.substring 0 7 src.rev;
         JFN_GIT_DIRTY = "0";
         NIX_LDFLAGS = "--allow-shlib-undefined";
 

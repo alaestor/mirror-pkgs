@@ -21,6 +21,7 @@ git() {
 nix-update() {
   [[ "$1" == --flake ]] || return 99
   echo "$2" >> "$TEST_REPO/updates"
+  [[ -e "$TEST_REPO/lock-updated" ]] || return 99
   if [[ "$TEST_SCENARIO" != unchanged ]]; then
     echo "$2" >> "$TEST_REPO/diff"
   fi
@@ -31,8 +32,19 @@ nix-update() {
   fi
 }
 nix() {
+  if [[ "$#" == 2 && "$1" == flake && "$2" == update ]]; then
+    [[ "$PWD" == "$TEST_REPO" && ! -e "$TEST_REPO/lock-updated" ]] || return 99
+    if [[ "$TEST_SCENARIO" == lock-failure ]]; then
+      echo 'simulated lock update failure' >&2
+      return 1
+    fi
+    touch "$TEST_REPO/lock-updated"
+    echo 'flake.lock' >> "$TEST_REPO/diff"
+    return 0
+  fi
   [[ "$#" == 3 && "$1" == build && "$2" == --no-link && "$3" == .#* ]] || return 99
   echo "${3#.\#}" >> "$TEST_REPO/builds"
+  [[ -e "$TEST_REPO/lock-updated" ]] || return 99
   if [[ "$TEST_SCENARIO" == build-failure && ! -e "$TEST_REPO/failed" ]]; then
     touch "$TEST_REPO/failed"
     echo 'simulated CEF mismatch' >&2
@@ -44,16 +56,23 @@ export -f git nix-update nix
 for verbosity in quiet verbose; do
   args=()
   [[ "$verbosity" != verbose ]] || args+=(--verbose)
-  for TEST_SCENARIO in unchanged updated update-failure build-failure; do
+  for TEST_SCENARIO in unchanged updated update-failure build-failure lock-failure; do
     export TEST_SCENARIO
     : > "$TEST_REPO/diff"
     : > "$TEST_REPO/updates"
     : > "$TEST_REPO/builds"
-    rm -f -- "$TEST_REPO/failed"
+    rm -f -- "$TEST_REPO/failed" "$TEST_REPO/lock-updated"
     status=0
     "$updater" "${args[@]}" > "$test_root/output" 2>&1 || status=$?
     updates=$(wc -l < "$TEST_REPO/updates")
     builds=$(wc -l < "$TEST_REPO/builds")
+    if [[ "$TEST_SCENARIO" == lock-failure ]]; then
+      [[ "$status" == 1 && "$updates" == 0 && "$builds" == 0 ]]
+      grep -q 'failed to update flake.lock' "$test_root/output"
+      grep -q 'simulated lock update failure' "$test_root/output"
+      continue
+    fi
+    [[ -e "$TEST_REPO/lock-updated" ]]
     [[ "$updates" -gt 1 ]]
     case "$TEST_SCENARIO" in
       unchanged|updated)
@@ -69,7 +88,7 @@ for verbosity in quiet verbose; do
         [[ "$status" == 1 && "$builds" == "$updates" ]]
         grep -q 'failed to build' "$test_root/output"
         grep -q 'simulated CEF mismatch' "$test_root/output"
-        test -s "$TEST_REPO/diff"
+        grep -Fxq "$(head -n 1 "$TEST_REPO/builds")" "$TEST_REPO/diff"
         ;;
     esac
     if [[ "$verbosity" == quiet ]]; then
@@ -94,9 +113,11 @@ for verbosity in quiet verbose; do
   done
 done
 
+export TEST_SCENARIO=unchanged
 "$updater" --help > "$test_root/help"
-grep -q 'Update and build' "$test_root/help"
+grep -q 'Refresh flake inputs' "$test_root/help"
 if "$updater" --unknown > "$test_root/invalid" 2>&1; then
   echo 'unknown option unexpectedly accepted' >&2
   exit 1
 fi
+[[ ! -e "$TEST_REPO/lock-updated" ]]

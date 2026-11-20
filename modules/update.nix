@@ -1,7 +1,7 @@
 { self, ... }:
 {
   /**
-    Bulk-update flake packages via nix-update.
+    Refresh flake inputs, then bulk-update packages via nix-update.
 
     > [!note]
     > Alternatively, to target a single package, you can run:
@@ -15,6 +15,7 @@
     > **Implementation notes**
     >
     > - Lives in `modules/update.nix`
+    > - Runs `nix flake update` first and stops if it fails.
     > - Iterates all `self'.packages` and calls nix-update on each.
     > - Passes `--use-update-script` only for packages whose source host
     >   nix-update can't auto-detect (e.g. gist.github.com). For common
@@ -131,7 +132,7 @@
                 printf '%s\n' \
                   "Usage: update [options]" \
                   "" \
-                  "Update and build all flake packages using nix-update --flake" \
+                  "Refresh flake inputs, then update and build all flake packages." \
                   "" \
                   "Options:" \
                   "  -v, --verbose   Show nix-update output and detailed summary" \
@@ -150,6 +151,11 @@
           cd "$root"
           if [[ ! -f flake.nix ]]; then
             echo "error: must be run from the flake repository (no flake.nix in $root)" >&2
+            exit 1
+          fi
+
+          if ! nix flake update; then
+            echo "error: failed to update flake.lock; package updates skipped" >&2
             exit 1
           fi
 
@@ -237,7 +243,7 @@
       apps.update = {
         type = "app";
         program = "${updateApp}/bin/${scriptName}";
-        meta.description = "Intelligently try to run `nix-update` for every package in outputs.";
+        meta.description = "Refresh flake inputs, then update and build packages.";
       };
       checks.update = pkgs.runCommand "update-test"
         {

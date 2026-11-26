@@ -9,12 +9,12 @@
     }:
     let
       pname = "helium-browser";
-      version = "0.22.3.1";
+      version = "0.22.5.1";
 
       sources = {
         x86_64-linux = {
           url = "https://github.com/imputnet/helium-linux/releases/download/${version}/helium-${version}-x86_64.AppImage";
-          hash = "sha256-UCcnY5rkG0I912SgL0ceaqvTheGfWMhjp2TpyRPmnTM=";
+          hash = "sha256-l1vGVHSlvx1BDDa50OkUEjy+ZgkwQ8Ho213IaNNiOVU=";
         };
       };
 

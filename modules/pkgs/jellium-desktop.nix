@@ -9,13 +9,13 @@
   perSystem =
     { pkgs, lib, ... }:
     let
-      version = "0-unstable-2026-11-19";
+      version = "0-unstable-2026-11-24";
       src = pkgs.fetchFromGitHub {
         owner = "andrewrabert";
         repo = "jellium-desktop";
-        rev = "bd8d3efefec5655ff550a5eea33fa64897465714";
+        rev = "194d646bb305de6ec4d47b4965679dc6da763bf5";
         fetchSubmodules = true;
-        hash = "sha256-Cg3QgA7tkwLxpaSlm2oEY7u78jd5ohTimTqF5PR3QVk=";
+        hash = "sha256-9ZvcdsX9rhFif+BhIHhjo4KAJ+eEUrwIVNfJ84kQWYU=";
       };
 
       cefVersion = "156.0.26+g8ea0c73+chromium-156.0.8078.88";

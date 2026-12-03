@@ -9,33 +9,57 @@
   perSystem =
     { pkgs, lib, ... }:
     let
-      version = "0-unstable-2026-11-24";
+      version = "0-unstable-2026-12-02";
       src = pkgs.fetchFromGitHub {
         owner = "andrewrabert";
         repo = "jellium-desktop";
-        rev = "194d646bb305de6ec4d47b4965679dc6da763bf5";
+        rev = "9880854a1400931e544951310d1c1942e7edc0c5";
         fetchSubmodules = true;
-        hash = "sha256-9ZvcdsX9rhFif+BhIHhjo4KAJ+eEUrwIVNfJ84kQWYU=";
+        hash = "sha256-HRq3/QEtgAFY9UdWws/gtE4D72mJdl7+T2IZsAdJXcM=";
       };
 
-      cefVersion = "156.0.26+g8ea0c73+chromium-156.0.8078.88";
-      cefName = "cef_binary_${cefVersion}_linux64_minimal";
-      cefArchive = pkgs.fetchzip {
-        url = "https://cef-builds.spotifycdn.com/${cefName}.tar.bz2";
-        hash = "sha256-0AYNsYH+YSLreAc3UxWPO4v6koF0tkzp4suZObxvuic=";
-        stripRoot = true;
-      };
+      # Resolve the full SDK version from the vendored bindings at build time.
+      cefArchive =
+        pkgs.runCommand "jellium-cef-linux64-minimal.tar.bz2"
+          {
+            nativeBuildInputs = [ pkgs.curl ];
+            SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+            outputHashAlgo = "sha256";
+            outputHashMode = "flat";
+            outputHash = "sha256-wLrHLPC8FeSZQNXll2jGyD9aC4g+euAbAlvzu2lj2wc=";
+          }
+          ''
+            shopt -s nullglob
+            bindings=(${jellium.cargoDeps}/source-*/cef-dll-sys-*/src/bindings/x86_64_unknown_linux_gnu.rs)
+            if (( ''${#bindings[@]} != 1 )); then
+              echo "Expected exactly one set of vendored CEF Linux x86_64 bindings" >&2
+              exit 1
+            fi
+            version=$(sed -nE 's/^pub const CEF_VERSION: .* = b"([^"]+)\\0";$/\1/p' "''${bindings[0]}")
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+g[0-9a-f]+\+chromium-[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Could not determine CEF SDK version from vendored bindings: $version" >&2
+              exit 1
+            fi
+            curl --fail --location --silent --show-error --retry 3 \
+              "https://cef-builds.spotifycdn.com/cef_binary_''${version//+/%2B}_linux64_minimal.tar.bz2" \
+              --output "$out"
+          '';
 
-      cef = pkgs.runCommand "jellium-cef-${cefVersion}" { } ''
-        sdk=${cefArchive}
-        mkdir $out
-        ln -s $sdk/Release/* $out
-        ln -s $sdk/Resources/* $out
-        ln -s $sdk/include $out/include
-        ln -s $sdk/cmake $out/cmake
-        ln -s $sdk/libcef_dll $out/libcef_dll
-        cat >$out/archive.json <<'EOF'
-        {"type":"minimal","name":"${cefName}","sha1":"cacfbb7d7261fea682fb67c108de7e4347519ff7"}
+      cef = pkgs.runCommand "jellium-cef-sdk" { nativeBuildInputs = [ pkgs.bzip2 ]; } ''
+        tar -xf ${cefArchive}
+        sdk=(cef_binary_*_linux64_minimal)
+        if [[ ''${#sdk[@]} != 1 || ! -d "''${sdk[0]}" ]]; then
+          echo "Expected one CEF Linux x86_64 minimal SDK directory" >&2
+          exit 1
+        fi
+        sha1=$(sha1sum ${cefArchive})
+        mv "''${sdk[0]}" "$out"
+        cd "$out"
+        # Cargo uses the full SDK to build the wrapper and the flat layout
+        # to link libcef and stage its resources.
+        ln -s Release/* Resources/* .
+        cat >archive.json <<EOF
+        {"type":"minimal","name":"''${sdk[0]}","sha1":"''${sha1%% *}"}
         EOF
       '';
 
@@ -74,26 +98,34 @@
         pango
         systemd
       ];
-    in
-    {
-      packages.jellium-desktop = pkgs.rustPlatform.buildRustPackage {
+
+      jellium = pkgs.rustPlatform.buildRustPackage {
         pname = "jellium-desktop";
         inherit version src;
 
         cargoRoot = "src";
         buildAndTestSubdir = "src";
-        cargoHash = "sha256-6ZOvt8YriQJJ4HyXL+nT2mTxl70pnYSZ8TLsw5so6Z4=";
-        cargoBuildFlags = [ "--bin" "jellium-desktop" ];
+        cargoHash = "sha256-PS4gyFN6cAS9QJxMv2cF3PJQiMNElWKlfgSu+GChIHU=";
+        cargoBuildFlags = [
+          "--bin"
+          "jellium-desktop"
+        ];
         # Workspace tests try to execute CEF-linked binaries before CEF's
         # runtime library closure is wrapped; the upstream Nix flakes skip them too.
         doCheck = false;
 
         nativeBuildInputs = [
+          pkgs.cmake
+          pkgs.ninja
           pkgs.python3
           pkgs.makeWrapper
           pkgs.pkg-config
           pkgs.rustPlatform.bindgenHook
         ];
+        # Only cef-dll-sys's build script runs CMake and Ninja.
+        dontUseCmakeConfigure = true;
+        dontUseNinjaBuild = true;
+        dontUseNinjaInstall = true;
         buildInputs = [
           pkgs.ffmpeg
           jelliumMpv
@@ -151,7 +183,7 @@
           install -Dm755 \
             target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/jellium-desktop \
             $out/libexec/jellium-desktop/jellium-desktop
-          cp -a ${cef}/. $out/libexec/jellium-desktop/
+          ln -s ${cef}/Release/* ${cef}/Resources/* $out/libexec/jellium-desktop/
           install -Dm644 resources/linux/net.nullsum.JelliumDesktop.desktop \
             $out/share/applications/net.nullsum.JelliumDesktop.desktop
           install -Dm644 resources/linux/net.nullsum.JelliumDesktop.metainfo.xml \
@@ -162,6 +194,11 @@
             --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath cefRuntimeLibraries}"
         '';
 
+        passthru = {
+          inherit cefArchive;
+          updateCustomDeps = [ "cefArchive" ];
+        };
+
         meta = {
           description = "Unofficial Jellyfin desktop client built on CEF and mpv";
           homepage = "https://github.com/andrewrabert/jellium-desktop";
@@ -170,5 +207,8 @@
           platforms = [ "x86_64-linux" ];
         };
       };
+    in
+    {
+      packages.jellium-desktop = jellium;
     };
 }

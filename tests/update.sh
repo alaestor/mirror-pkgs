@@ -20,10 +20,19 @@ git() {
 }
 nix-update() {
   [[ "$1" == --flake ]] || return 99
-  echo "$2" >> "$TEST_REPO/updates"
+  local name=$2
+  echo "$name" >> "$TEST_REPO/updates"
   [[ -e "$TEST_REPO/lock-updated" ]] || return 99
+  if [[ "$name" == jellium-desktop ]]; then
+    shift 2
+    while [[ $# -gt 0 && "$1" != --custom-dep ]]; do shift; done
+    if [[ "${2:-}" != cefArchive ]]; then
+      echo 'Jellium update must refresh the CEF archive hash' >&2
+      return 99
+    fi
+  fi
   if [[ "$TEST_SCENARIO" != unchanged ]]; then
-    echo "$2" >> "$TEST_REPO/diff"
+    echo "$name" >> "$TEST_REPO/diff"
   fi
   if [[ "$TEST_SCENARIO" == update-failure && ! -e "$TEST_REPO/failed" ]]; then
     touch "$TEST_REPO/failed"
@@ -74,6 +83,7 @@ for verbosity in quiet verbose; do
     fi
     [[ -e "$TEST_REPO/lock-updated" ]]
     [[ "$updates" -gt 1 ]]
+    grep -Fxq jellium-desktop "$TEST_REPO/updates"
     case "$TEST_SCENARIO" in
       unchanged|updated)
         [[ "$status" == 0 && "$builds" == "$updates" ]]

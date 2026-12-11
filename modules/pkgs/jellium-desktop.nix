@@ -9,13 +9,13 @@
   perSystem =
     { pkgs, lib, ... }:
     let
-      version = "0-unstable-2026-12-02";
+      version = "0-unstable-2026-12-06";
       src = pkgs.fetchFromGitHub {
         owner = "andrewrabert";
         repo = "jellium-desktop";
-        rev = "9880854a1400931e544951310d1c1942e7edc0c5";
+        rev = "998efae2f7e22423c187fe5c4d41e51b98125b78";
         fetchSubmodules = true;
-        hash = "sha256-HRq3/QEtgAFY9UdWws/gtE4D72mJdl7+T2IZsAdJXcM=";
+        hash = "sha256-nfIBzCJt+y1BPUASIRILTxdhzwiTjZKISVhj5ZrGLH0=";
       };
 
       # Resolve the full SDK version from the vendored bindings at build time.
@@ -105,7 +105,7 @@
 
         cargoRoot = "src";
         buildAndTestSubdir = "src";
-        cargoHash = "sha256-PS4gyFN6cAS9QJxMv2cF3PJQiMNElWKlfgSu+GChIHU=";
+        cargoHash = "sha256-lWPsqYv98kglot+P5SECZlvZnTxbERcnQ/GvaxAKwIw=";
         cargoBuildFlags = [
           "--bin"
           "jellium-desktop"

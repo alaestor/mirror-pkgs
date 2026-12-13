@@ -5,13 +5,13 @@
     {
       packages.mpv-cycleCommands = pkgs.stdenvNoCC.mkDerivation rec {
         pname = "mpv-cycleCommands";
-        version = "0-unstable-2026-01-10";
+        version = "0-unstable-2026-12-12";
 
         src = pkgs.fetchFromGitHub {
           owner = "CogentRedTester";
           repo = "mpv-scripts";
-          rev = "cdfbd28f86f269551ce893357fdd3962f7551d07";
-          hash = "sha256-dt8fHkrS6Guh4cAqvoanJgRc29p22iCJct1yzZuGr3A=";
+          rev = "5979cf405bcf8151bfabad28aa59c556ed603c80";
+          hash = "sha256-uH4IiO44a9wAInZ3YD9acZt/Mq0iHDd1iybVBR6YBk4=";
           sparseCheckout = [ "cycle-commands.lua" ];
         };
 

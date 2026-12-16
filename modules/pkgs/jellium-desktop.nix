@@ -9,13 +9,13 @@
   perSystem =
     { pkgs, lib, ... }:
     let
-      version = "0-unstable-2026-12-13";
+      version = "0-unstable-2026-12-14";
       src = pkgs.fetchFromGitHub {
         owner = "andrewrabert";
         repo = "jellium-desktop";
-        rev = "ffeaae095f947ec414d08fbbf4309ab6b7405ccf";
+        rev = "eaa8582b3736ab38e59b0923aee2cbf09a67c875";
         fetchSubmodules = true;
-        hash = "sha256-gzR+ngxrydQF7bbqBFi3YgiA5aB+P5hvMmZccd3BF9Y=";
+        hash = "sha256-Vx8SSsAQJ8Qmp1UExcStfXP44U4klmbJVn8xt24T/QU=";
       };
 
       # Resolve the full SDK version from the vendored bindings at build time.

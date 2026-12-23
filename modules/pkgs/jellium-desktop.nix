@@ -9,13 +9,13 @@
   perSystem =
     { pkgs, lib, ... }:
     let
-      version = "0-unstable-2026-12-14";
+      version = "0-unstable-2026-12-23";
       src = pkgs.fetchFromGitHub {
         owner = "andrewrabert";
         repo = "jellium-desktop";
-        rev = "eaa8582b3736ab38e59b0923aee2cbf09a67c875";
+        rev = "1e8957300a21c467677aec1db19fabfe5c3d9950";
         fetchSubmodules = true;
-        hash = "sha256-Vx8SSsAQJ8Qmp1UExcStfXP44U4klmbJVn8xt24T/QU=";
+        hash = "sha256-diUL7GYgeLW81udi3eyRK1BwLWPIOKPAZx4yuwXhhSQ=";
       };
 
       # Resolve the full SDK version from the vendored bindings at build time.
@@ -26,7 +26,7 @@
             SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
             outputHashAlgo = "sha256";
             outputHashMode = "flat";
-            outputHash = "sha256-wLrHLPC8FeSZQNXll2jGyD9aC4g+euAbAlvzu2lj2wc=";
+            outputHash = "sha256-wwANHEBdCD7MhgeQihwhGh6gacIIoSneMtH99GI4EIU=";
           }
           ''
             shopt -s nullglob
@@ -105,7 +105,7 @@
 
         cargoRoot = "src";
         buildAndTestSubdir = "src";
-        cargoHash = "sha256-uJGfyv0+7yzR/6No+sSgvUduzxPy3/RjWbf5lRSCtTc=";
+        cargoHash = "sha256-vlnnCXkeZ1XdTSXDzbb7iJom6Fu0N0feEnDewPui6kI=";
         cargoBuildFlags = [
           "--bin"
           "jellium-desktop"
@@ -127,6 +127,7 @@
         dontUseNinjaBuild = true;
         dontUseNinjaInstall = true;
         buildInputs = [
+          pkgs.aws-lc
           pkgs.ffmpeg
           jelliumMpv
           pkgs.libxcb

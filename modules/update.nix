@@ -109,19 +109,13 @@
         ) self'.packages
       );
 
-      # nix-update assumes the path printed by flake metadata exists on disk.
-      # Nix 2.35 can report that path without copying the source to the store.
-      # If checks.update-workaround reports that stock nix-update works, remove
-      # this override, the check, and tests/update-workaround.sh. Then rerun checks.update.
-      nixUpdateWithWorkaround = pkgs.nix-update.override { nix = pkgs.nixVersions.nix_2_34; };
-
       updateApp = pkgs.writeShellApplication {
         name = scriptName;
         runtimeInputs = [
           pkgs.coreutils
           pkgs.git
           pkgs.nix
-          nixUpdateWithWorkaround
+          pkgs.nix-update
         ];
         text = ''
           set -euo pipefail
@@ -257,19 +251,6 @@
         }
         ''
           bash ${self}/tests/update.sh ${updateApp}/bin/${scriptName}
-          touch "$out"
-        '';
-      checks.update-workaround = pkgs.runCommand "update-workaround-test"
-        {
-          nativeBuildInputs = [
-            pkgs.bash
-            pkgs.git
-          ];
-        }
-        ''
-          bash ${../tests/update-workaround.sh} \
-            ${lib.getExe pkgs.nix-update} \
-            ${lib.getExe nixUpdateWithWorkaround}
           touch "$out"
         '';
     };
